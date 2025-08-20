@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>কুইজ অ্যাপ</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #f7f7f7, #dff1ff);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .quiz-container {
+      background: #fff;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+    }
+    h2 {
+      margin-bottom: 15px;
+    }
+    button {
+      padding: 10px 20px;
+      margin: 6px 0;
+      border: none;
+      border-radius: 8px;
+      background-color: #4CAF50;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+      width: 100%;
+      transition: 0.3s;
+    }
+    button:hover {
+      background-color: #388E3C;
+    }
+    .score {
+      font-size: 18px;
+      margin-top: 20px;
+      color: #333;
+    }
+    .level-select {
+      margin-bottom: 20px;
+    }
+    .timer {
+      font-size: 20px;
+      margin: 15px 0;
+      color: red;
+      font-weight: bold;
+    }
+    .feedback {
+      margin-top: 10px;
+      font-size: 16px;
+      font-weight: bold;
+      color: blue;
+    }
+  </style>
+</head>
+<body>
+  <div class="quiz-container">
+    <div class="level-select">
+      <h2>একটি লেভেল বেছে নিন</h2>
+      <button onclick="startQuiz('math')">লেভেল ১: অংক কুইজ</button>
+      <button onclick="startQuiz('bd')">লেভেল ২: বাংলাদেশের স্থান কুইজ</button>
+      <button onclick="startQuiz('history')">লেভেল ৩: বাংলাদেশের ইতিহাস কুইজ</button>
+    </div>
+    <h2 id="question"></h2>
+    <div id="timer" class="timer"></div>
+    <div id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="score" id="score"></div>
+    <button id="restartBtn" style="display:none;" onclick="restartQuiz()">আবার শুরু করুন</button>
+  </div>
+
+  <script>
+    const quizData = {
+      math: [
+        { question: "৫ + ৩ কত?", options: ["৬", "৭", "৮", "৯"], answer: "৮" },
+        { question: "১০ - ৪ কত?", options: ["৬", "৫", "৭", "৮"], answer: "৬" },
+        { question: "২ × ৩ কত?", options: ["৫", "৬", "৭", "৮"], answer: "৬" },
+        { question: "১২ ÷ ৪ কত?", options: ["৩", "৪", "২", "৬"], answer: "৩" }
+      ],
+      bd: [
+        { question: "বাংলাদেশের রাজধানী কোথায়?", options: ["ঢাকা", "চট্টগ্রাম", "রাজশাহী", "খুলনা"], answer: "ঢাকা" },
+        { question: "কক্সবাজার কোন জেলায় অবস্থিত?", options: ["চট্টগ্রাম", "কক্সবাজার", "সিলেট", "বরিশাল"], answer: "কক্সবাজার" },
+        { question: "সুন্দরবন কোন জেলায় বেশি অবস্থিত?", options: ["খুলনা", "ঢাকা", "কুমিল্লা", "রাজশাহী"], answer: "খুলনা" },
+        { question: "শাহজালাল বিশ্ববিদ্যালয় কোন শহরে অবস্থিত?", options: ["ঢাকা", "চট্টগ্রাম", "সিলেট", "বরিশাল"], answer: "সিলেট" }
+      ],
+      history: [
+        { question: "বাংলাদেশ স্বাধীন হয় কবে?", options: ["১৯৭১", "১৯৭৫", "১৯৬৫", "১৯৮০"], answer: "১৯৭১" },
+        { question: "ভাষা আন্দোলনের বছর কত?", options: ["১৯৪৮", "১৯৫২", "১৯৬০", "১৯৭১"], answer: "১৯৫২" },
+        { question: "বঙ্গবন্ধু শেখ মুজিবুর রহমান কবে জন্মগ্রহণ করেন?", options: ["১৯১৯", "১৯২০", "১৯৩০", "১৯৪০"], answer: "১৯২০" },
+        { question: "মুক্তিযুদ্ধ কত দিন স্থায়ী ছিল?", options: ["৬ মাস", "৯ মাস", "১ বছর", "৩ মাস"], answer: "৯ মাস" }
+      ]
+    };
+
+    let currentLevel = null;
+    let currentQuestion = 0;
+    let score = 0;
+    let timer;
+    let timeLeft = 10;
+
+    function startQuiz(level) {
+      currentLevel = level;
+      currentQuestion = 0;
+      score = 0;
+
+      document.querySelector('.level-select').style.display = 'none';
+      document.getElementById('restartBtn').style.display = 'none';
+      document.getElementById('score').innerText = '';
+      document.getElementById('feedback').innerText = '';
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      clearInterval(timer);
+      timeLeft = 10;
+      document.getElementById('feedback').innerText = '';
+
+      const data = quizData[currentLevel];
+      if (currentQuestion >= data.length) {
+        document.getElementById('question').innerText = "কুইজ শেষ!";
+        document.getElementById('options').innerHTML = '';
+        document.getElementById('timer').innerText = '';
+        document.getElementById('score').innerText = `তোমার স্কোর: ${score} / ${data.length}`;
+        document.getElementById('restartBtn').style.display = 'block';
+        return;
+      }
+
+      const q = data[currentQuestion];
+      document.getElementById('question').innerText = q.question;
+      const optionsEl = document.getElementById('options');
+      optionsEl.innerHTML = '';
+
+      q.options.forEach(opt => {
+        const button = document.createElement('button');
+        button.innerText = opt;
+        button.onclick = () => checkAnswer(opt);
+        optionsEl.appendChild(button);
+      });
+
+      document.getElementById('timer').innerText = `সময় বাকি: ${timeLeft} সেকেন্ড`;
+
+      timer = setInterval(() => {
+        timeLeft--;
+        document.getElementById('timer').innerText = `সময় বাকি: ${timeLeft} সেকেন্ড`;
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          showCorrectAnswer();
+        }
+      }, 1000);
+    }
+
+    function checkAnswer(selected) {
+      clearInterval(timer);
+      if (selected === quizData[currentLevel][currentQuestion].answer) {
+        score++;
+        document.getElementById('feedback').innerText = "✅ সঠিক উত্তর!";
+      } else {
+        document.getElementById('feedback').innerText = `❌ ভুল! সঠিক উত্তর: ${quizData[currentLevel][currentQuestion].answer}`;
+      }
+      setTimeout(() => {
+        currentQuestion++;
+        loadQuestion();
+      }, 2000);
+    }
+
+    function showCorrectAnswer() {
+      document.getElementById('feedback').innerText = `⏳ সময় শেষ! সঠিক উত্তর: ${quizData[currentLevel][currentQuestion].answer}`;
+      setTimeout(() => {
+        currentQuestion++;
+        loadQuestion();
+      }, 2000);
+    }
+
+    function restartQuiz() {
+      document.querySelector('.level-select').style.display = 'block';
+      document.getElementById('question').innerText = '';
+      document.getElementById('options').innerHTML = '';
+      document.getElementById('score').innerText = '';
+      document.getElementById('feedback').innerText = '';
+      document.getElementById('timer').innerText = '';
+      document.getElementById('restartBtn').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
